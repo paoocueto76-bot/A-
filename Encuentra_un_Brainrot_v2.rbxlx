@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4"><External>null</External><External>null</External><Item class="Workspace" referent="RBX0"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ServerScriptService" referent="RBX1"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX2"><Properties><string name="Name">BrainrotServer</string><ProtectedString name="Source">local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local Workspace=game:GetService("Workspace")
+local configFolder=Instance.new("Folder"); configFolder.Name="BrainrotConfig"; configFolder.Parent=ReplicatedStorage
+local entries={
+ {name="Tralalero Tralala",rarity="Común",chance=50,image="rbxassetid://0",color=Color3.fromRGB(70,170,255),cash=10},
+ {name="Bombardiro Crocodilo",rarity="Raro",chance=25,image="rbxassetid://0",color=Color3.fromRGB(60,220,100),cash=25},
+ {name="Tung Tung Tung Sahur",rarity="Épico",chance=15,image="rbxassetid://0",color=Color3.fromRGB(180,80,255),cash=60},
+ {name="Ballerina Cappuccina",rarity="Legendario",chance=8,image="rbxassetid://0",color=Color3.fromRGB(255,190,50),cash=150},
+ {name="Cappuccino Assassino",rarity="Mítico",chance=2,image="rbxassetid://0",color=Color3.fromRGB(255,60,80),cash=500}
+}
+for _,e in ipairs(entries) do
+ local v=Instance.new("Folder"); v.Name=e.name; v.Parent=configFolder
+ for k,val in pairs({Rarity=e.rarity,Chance=e.chance,Image=e.image,Cash=e.cash}) do
+  local a
+  if k=="Chance" or k=="Cash" then a=Instance.new("IntValue") else a=Instance.new("StringValue") end
+  a.Name=k; a.Value=val; a.Parent=v
+ end
+end
+local remotes=Instance.new("Folder"); remotes.Name="BrainrotRemotes"; remotes.Parent=ReplicatedStorage
+local buy=Instance.new("RemoteEvent"); buy.Name="BuySpeed"; buy.Parent=remotes
+local function makePart(n,s,p,c)
+ local x=Instance.new("Part"); x.Name=n; x.Size=s; x.Position=p; x.Anchored=true; x.Color=c; x.Material=Enum.Material.SmoothPlastic; x.Parent=Workspace; return x
+end
+makePart("BaseVerde",Vector3.new(180,2,130),Vector3.new(0,-1,0),Color3.fromRGB(30,210,75))
+makePart("PasarelaPrincipal",Vector3.new(14,1,100),Vector3.new(0,1,0),Color3.fromRGB(255,105,140))
+makePart("PasarelaPuenteElevada",Vector3.new(100,1,14),Vector3.new(0,13,0),Color3.fromRGB(255,105,140))
+for _,x in ipairs({-7,7}) do makePart("BarandaPrincipal",Vector3.new(1,3,100),Vector3.new(x,3,0),Color3.fromRGB(255,170,190)) end
+for _,z in ipairs({-7,7}) do makePart("BarandaPuente",Vector3.new(100,3,1),Vector3.new(0,15,z),Color3.fromRGB(255,170,190)) end
+local function roll()
+ local r=math.random(1,100); local total=0
+ for _,e in ipairs(entries) do total+=e.chance; if r&lt;=total then return e end end
+ return entries[1]
+end
+local function spawnBrainrot(e,lane)
+ local model=Instance.new("Model"); model.Name=e.name; model.Parent=Workspace
+ local pos=lane==1 and Vector3.new(0,4,math.random(-45,45)) or Vector3.new(math.random(-45,45),16,0)
+ local body=makePart("BrainrotBody",Vector3.new(3,4,3),pos,e.color); body.Parent=model; model.PrimaryPart=body
+ local image=Instance.new("BillboardGui"); image.Name="BrainrotDisplay"; image.Size=UDim2.new(0,180,0,110); image.StudsOffset=Vector3.new(0,3.4,0); image.AlwaysOnTop=true; image.Parent=body
+ local pic=Instance.new("ImageLabel"); pic.Size=UDim2.new(1,0,.68,0); pic.BackgroundTransparency=1; pic.Image=e.image; pic.Parent=image
+ local label=Instance.new("TextLabel"); label.Size=UDim2.new(1,0,.32,0); label.Position=UDim2.new(0,0,.68,0); label.BackgroundTransparency=1; label.Text=e.name.." | "..e.rarity.." | "..e.chance.."%"; label.TextScaled=true; label.Font=Enum.Font.GothamBold; label.TextColor3=e.color; label.Parent=image
+ for k,v in pairs({Rarity=e.rarity,Chance=e.chance,Image=e.image}) do model:SetAttribute(k,v) end
+ local prompt=Instance.new("ProximityPrompt"); prompt.ActionText="Recolectar"; prompt.ObjectText=e.name; prompt.HoldDuration=.25; prompt.MaxActivationDistance=12; prompt.Parent=body
+ prompt.Triggered:Connect(function(plr)
+  local cash=plr:FindFirstChild("leaderstats") and plr.leaderstats:FindFirstChild("Cash")
+  if cash then cash.Value+=e.cash end
+  model:Destroy()
+ end)
+end
+Players.PlayerAdded:Connect(function(plr)
+ local ls=Instance.new("Folder"); ls.Name="leaderstats"; ls.Parent=plr
+ local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Value=0; cash.Parent=ls
+end)
+buy.OnServerEvent:Connect(function(plr)
+ local cash=plr:FindFirstChild("leaderstats") and plr.leaderstats:FindFirstChild("Cash")
+ local char=plr.Character; local hum=char and char:FindFirstChildOfClass("Humanoid")
+ if cash and hum and cash.Value&gt;=100 then cash.Value-=100; hum.WalkSpeed=32 end
+end)
+task.spawn(function()
+ while true do
+  spawnBrainrot(roll(),1); spawnBrainrot(roll(),2); task.wait(5)
+ end
+end)
+</ProtectedString><bool name="Disabled">false</bool></Properties></Item></Item><Item class="StarterPlayer" referent="RBX3"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX4"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX5"><Properties><string name="Name">BrainrotUI</string><ProtectedString name="Source">local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local player=Players.LocalPlayer
+local gui=Instance.new("ScreenGui"); gui.Name="BrainrotHUD"; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
+local function btn(name,txt,col,y)
+ local b=Instance.new("TextButton"); b.Name=name; b.Text=txt; b.Size=UDim2.new(0,125,0,48); b.Position=UDim2.new(0,15,0,y); b.BackgroundColor3=col; b.TextColor3=Color3.new(1,1,1); b.TextScaled=true; b.Font=Enum.Font.GothamBold; b.Parent=gui
+ Instance.new("UICorner",b).CornerRadius=UDim.new(0,12); return b
+end
+local shop=btn("ShopButton","🛒 TIENDA",Color3.fromRGB(235,35,35),140)
+local index=btn("IndexButton","📘 ÍNDICE",Color3.fromRGB(35,95,255),195)
+local function panel(n,t)
+ local f=Instance.new("Frame"); f.Name=n; f.Size=UDim2.new(0,320,0,350); f.Position=UDim2.new(.5,-160,.5,-175); f.BackgroundColor3=Color3.fromRGB(35,35,45); f.Visible=false; f.Parent=gui
+ Instance.new("UICorner",f).CornerRadius=UDim.new(0,12)
+ local title=Instance.new("TextLabel"); title.Size=UDim2.new(1,0,0,45); title.BackgroundTransparency=1; title.Text=t; title.TextColor3=Color3.new(1,1,1); title.TextScaled=true; title.Font=Enum.Font.GothamBold; title.Parent=f
+ local close=Instance.new("TextButton"); close.Text="X"; close.Size=UDim2.new(0,35,0,35); close.Position=UDim2.new(1,-38,0,4); close.BackgroundColor3=Color3.fromRGB(220,50,50); close.TextColor3=Color3.new(1,1,1); close.Parent=f; close.MouseButton1Click:Connect(function() f.Visible=false end)
+ return f
+end
+local sp=panel("ShopPanel","TIENDA")
+local ip=panel("IndexPanel","ÍNDICE BRAINROT")
+local buy=Instance.new("TextButton"); buy.Name="BuySpeed"; buy.Text="Comprar velocidad x2 — $100"; buy.Size=UDim2.new(1,-20,0,65); buy.Position=UDim2.new(0,10,0,65); buy.BackgroundColor3=Color3.fromRGB(255,170,40); buy.TextScaled=true; buy.Parent=sp
+buy.MouseButton1Click:Connect(function() ReplicatedStorage:WaitForChild("BrainrotRemotes"):WaitForChild("BuySpeed"):FireServer() end)
+local list=Instance.new("ScrollingFrame"); list.Name="BrainrotList"; list.Size=UDim2.new(1,-15,1,-55); list.Position=UDim2.new(0,8,0,48); list.BackgroundTransparency=1; list.CanvasSize=UDim2.new(0,0,0,0); list.Parent=ip
+local layout=Instance.new("UIListLayout"); layout.Padding=UDim.new(0,5); layout.Parent=list
+local folder=ReplicatedStorage:WaitForChild("BrainrotConfig")
+for _,entry in ipairs(folder:GetChildren()) do
+ local rarity=entry:FindFirstChild("Rarity"); local chance=entry:FindFirstChild("Chance"); local image=entry:FindFirstChild("Image")
+ local row=Instance.new("TextLabel"); row.Size=UDim2.new(1,-8,0,55); row.BackgroundColor3=Color3.fromRGB(60,60,75); row.TextColor3=Color3.new(1,1,1); row.TextScaled=true; row.Font=Enum.Font.Gotham; row.Text=entry.Name.." | "..(rarity and rarity.Value or "?").." | "..(chance and tostring(chance.Value) or "?").."% | "..(image and image.Value or "sin imagen"); row.Parent=list
+end
+list.CanvasSize=UDim2.new(0,0,0,layout.AbsoluteContentSize.Y+10)
+shop.MouseButton1Click:Connect(function() sp.Visible=not sp.Visible; ip.Visible=false end)
+index.MouseButton1Click:Connect(function() ip.Visible=not ip.Visible; sp.Visible=false end)
+</ProtectedString><bool name="Disabled">false</bool></Properties></Item></Item></Item></roblox>
