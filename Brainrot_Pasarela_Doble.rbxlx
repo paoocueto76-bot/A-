@@ -1,0 +1,141 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <Item class="Workspace" referent="RBX0">
+    <Properties>
+      <string name="Name">Workspace</string>
+    </Properties>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX1">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="RBX4">
+      <Properties>
+        <string name="Name">BrainrotServer</string>
+        <ProtectedString name="Source">-- Brainrot Pasarela Doble: sistema principal
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local ServerStorage=game:GetService("ServerStorage")
+local RunService=game:GetService("RunService")
+local folder=Instance.new("Folder",ReplicatedStorage); folder.Name="BrainrotRemotes"
+local spawnEvent=Instance.new("RemoteEvent",folder); spawnEvent.Name="SpawnBrainrot"
+local buyEvent=Instance.new("RemoteEvent",folder); buyEvent.Name="BuyItem"
+local indexEvent=Instance.new("RemoteFunction",folder); indexEvent.Name="GetIndex"
+local config= {
+ {name="Noobini Pizzanini",rarity="Común",chance=50,color=Color3.fromRGB(255,220,70),image="rbxassetid://0",value=10},
+ {name="Tralalero Tralala",rarity="Raro",chance=25,color=Color3.fromRGB(70,160,255),image="rbxassetid://0",value=50},
+ {name="Brr Brr Patapim",rarity="Épico",chance=15,color=Color3.fromRGB(180,80,255),image="rbxassetid://0",value=150},
+ {name="Bombardiro Crocodilo",rarity="Legendario",chance=8,color=Color3.fromRGB(255,150,30),image="rbxassetid://0",value=500},
+ {name="Tung Tung Sahur",rarity="Mítico",chance=2,color=Color3.fromRGB(255,70,90),image="rbxassetid://0",value=1500}
+}
+-- Edita name/rarity/chance/color/image en esta tabla para personalizar.
+local function makePart(parent,name,size,pos,color,anchored)
+ local p=Instance.new("Part"); p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Anchored=anchored~=false;p.Material=Enum.Material.SmoothPlastic;p.Parent=parent;return p
+end
+local map=Instance.new("Folder",workspace);map.Name="BrainrotMap"
+makePart(map,"BaseVerde",Vector3.new(220,2,160),Vector3.new(0,-1,0),Color3.fromRGB(30,200,75))
+-- walkway 1 and elevated bridge crossing above it
+makePart(map,"PasarelaPrincipal",Vector3.new(18,2,180),Vector3.new(0,3,0),Color3.fromRGB(255,90,125))
+makePart(map,"PuenteElevado",Vector3.new(220,2,18),Vector3.new(0,22,0),Color3.fromRGB(80,190,255))
+makePart(map,"RampaPuenteA",Vector3.new(18,2,48),Vector3.new(-85,12,0),Color3.fromRGB(80,190,255))
+makePart(map,"RampaPuenteB",Vector3.new(18,2,48),Vector3.new(85,12,0),Color3.fromRGB(80,190,255))
+local memeFolder=Instance.new("Folder",workspace);memeFolder.Name="BrainrotsPasarelas"
+local function weighted()
+ local total=0;for _,d in ipairs(config) do total+=d.chance end
+ local roll=math.random()*total;local sum=0
+ for _,d in ipairs(config) do sum+=d.chance;if roll&lt;=sum then return d end end
+ return config[1]
+end
+local function spawnMeme(lane)
+ local d=weighted();local model=Instance.new("Model");model.Name=d.name;model.Parent=memeFolder
+ local y=lane==2 and 27 or 5
+ local x=lane==2 and math.random(-85,85) or math.random(-6,6);local z=lane==2 and math.random(-6,6) or math.random(-75,75)
+ local body=makePart(model,"Cuerpo",Vector3.new(5,5,5),Vector3.new(x,y,z),d.color,false);body.Shape=Enum.PartType.Block
+ local head=makePart(model,"Cabeza",Vector3.new(3,3,3),body.Position+Vector3.new(0,4,0),d.color,false)
+ local weld=Instance.new("WeldConstraint",body);weld.Part0=body;weld.Part1=head
+ local label=Instance.new("BillboardGui",head);label.Size=UDim2.fromOffset(180,60);label.StudsOffset=Vector3.new(0,3,0);label.AlwaysOnTop=true
+ local txt=Instance.new("TextLabel",label);txt.Size=UDim2.fromScale(1,1);txt.BackgroundTransparency=1;txt.Text=d.name.."\\n"..d.rarity;txt.TextScaled=true;txt.TextColor3=Color3.new(1,1,1);txt.TextStrokeTransparency=0
+ local prompt=Instance.new("ProximityPrompt",body);prompt.ActionText="Recolectar";prompt.ObjectText=d.name;prompt.HoldDuration=.4
+ prompt.Triggered:Connect(function(player)
+  local ls=player:FindFirstChild("leaderstats");if ls then ls.Cash.Value+=d.value end
+  model:Destroy()
+ end)
+ local direction=lane==2 and Vector3.new(1,0,0) or Vector3.new(0,0,1)
+ local start=body.Position
+ task.spawn(function()
+  for n=1,160 do if not model.Parent then return end
+   body.Position=start+direction*(n*.65);head.Position=body.Position+Vector3.new(0,4,0);task.wait(.08)
+  end
+  model:Destroy()
+ end)
+end
+for lane=1,2 do task.spawn(function()while true do spawnMeme(lane);task.wait(5) end end) end
+Players.PlayerAdded:Connect(function(player)
+ local stats=Instance.new("Folder",player);stats.Name="leaderstats"
+ local cash=Instance.new("IntValue",stats);cash.Name="Cash";cash.Value=250
+ local owned=Instance.new("Folder",player);owned.Name="BrainrotIndex"
+end)
+indexEvent.OnServerInvoke=function(player)
+ local result={};for _,d in ipairs(config) do table.insert(result,{name=d.name,rarity=d.rarity,chance=d.chance,image=d.image}) end;return result
+end
+buyEvent.OnServerEvent:Connect(function(player,itemName)
+ local price=itemName=="Speed Coil" and 100 or itemName=="Magic Carpet" and 250 or 50
+ local cash=player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
+ if cash and cash.Value&gt;=price then cash.Value-=price end
+end)
+spawnEvent.OnServerEvent:Connect(function(player,lane)
+ if lane==1 or lane==2 then spawnMeme(lane) end
+end)
+</ProtectedString>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX2">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+  </Item>
+  <Item class="StarterGui" referent="RBX3">
+    <Properties>
+      <string name="Name">StarterGui</string>
+    </Properties>
+    <Item class="ScreenGui" referent="RBX5">
+      <Properties>
+        <string name="Name">BrainrotHUD</string>
+        <bool name="ResetOnSpawn">false</bool>
+      </Properties>
+      <Item class="LocalScript" referent="RBX6">
+        <Properties>
+          <string name="Name">BrainrotClient</string>
+          <ProtectedString name="Source">-- Interfaz: botones AP, Shop, Index, Teleport, Invite, Magic Carpet y Speed Coil
+local Players=game:GetService("Players");local RS=game:GetService("ReplicatedStorage")
+local player=Players.LocalPlayer;local rem=RS:WaitForChild("BrainrotRemotes")
+local gui=Instance.new("ScreenGui");gui.Name="BrainrotHUD";gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild("PlayerGui")
+local function button(name,text,color,pos,size)
+ local b=Instance.new("TextButton");b.Name=name;b.Text=text;b.BackgroundColor3=color;b.TextColor3=Color3.new(1,1,1);b.TextStrokeTransparency=.25;b.TextScaled=true;b.Size=size;b.Position=pos;b.Parent=gui;b.Font=Enum.Font.GothamBold
+ local corner=Instance.new("UICorner",b);corner.CornerRadius=UDim.new(0,14);return b
+end
+local shop=button("Shop","SHOP",Color3.fromRGB(235,35,35),UDim2.new(0,15,0,110),UDim2.fromOffset(90,55))
+local index=button("Index","INDEX",Color3.fromRGB(40,100,255),UDim2.new(0,15,0,170),UDim2.fromOffset(90,55))
+local teleport=button("Teleport","TELEPORT",Color3.fromRGB(100,100,100),UDim2.new(0,15,0,230),UDim2.fromOffset(90,55))
+local invite=button("Invite","INVITE",Color3.fromRGB(255,190,0),UDim2.new(0,15,0,290),UDim2.fromOffset(90,55))
+local carpet=button("MagicCarpet","Magic Carpet",Color3.fromRGB(190,0,230),UDim2.new(1,-110,0,210),UDim2.fromOffset(95,65))
+local coil=button("SpeedCoil","Speed Coil",Color3.fromRGB(255,0,0),UDim2.new(1,-110,0,280),UDim2.fromOffset(95,65))
+local panel=Instance.new("Frame",gui);panel.Name="Panel";panel.Size=UDim2.fromOffset(280,300);panel.Position=UDim2.new(.5,-140,.5,-150);panel.BackgroundColor3=Color3.fromRGB(35,35,45);panel.Visible=false
+Instance.new("UICorner",panel).CornerRadius=UDim.new(0,12)
+local title=Instance.new("TextLabel",panel);title.Size=UDim2.new(1,0,0,45);title.BackgroundTransparency=1;title.Text="BRAINROT";title.TextColor3=Color3.new(1,1,1);title.TextScaled=true
+local close=Instance.new("TextButton",panel);close.Text="X";close.Size=UDim2.fromOffset(40,35);close.Position=UDim2.new(1,-45,0,5);close.TextScaled=true
+local content=Instance.new("TextLabel",panel);content.Name="Content";content.Position=UDim2.new(0,10,0,50);content.Size=UDim2.new(1,-20,1,-60);content.BackgroundTransparency=1;content.TextColor3=Color3.new(1,1,1);content.TextScaled=true;content.TextWrapped=true
+close.Activated:Connect(function()panel.Visible=false end)
+shop.Activated:Connect(function()panel.Visible=true;title.Text="TIENDA";content.Text="Speed Coil - $100\\nMagic Carpet - $250\\nRecolectar memes para ganar Cash." end)
+index.Activated:Connect(function()panel.Visible=true;title.Text="ÍNDICE";local data=rem.GetIndex:InvokeServer();local lines={};for _,d in ipairs(data)do table.insert(lines,d.name.." | "..d.rarity.." | chance "..d.chance.."%")end;content.Text=table.concat(lines,"\\n") end)
+teleport.Activated:Connect(function()local c=player.Character;if c and c:FindFirstChild("HumanoidRootPart")then c.HumanoidRootPart.CFrame=CFrame.new(0,8,0)end end)
+invite.Activated:Connect(function()panel.Visible=true;title.Text="INVITAR";content.Text="Usa la opción de invitar de Roblox para traer amigos."end)
+carpet.Activated:Connect(function()rem.BuyItem:FireServer("Magic Carpet");panel.Visible=true;title.Text="TIENDA";content.Text="Solicitud de compra Magic Carpet enviada."end)
+coil.Activated:Connect(function()rem.BuyItem:FireServer("Speed Coil");panel.Visible=true;title.Text="TIENDA";content.Text="Solicitud de compra Speed Coil enviada."end)
+</ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>
